@@ -6,32 +6,43 @@ before your first `swarm` call in a session. Model names and fallbacks live in
 
 ## 1. Pre-flight quota check
 
-Before adding a worker on a separate-quota or Tier 1 model, inspect live
-availability:
+Before opening the `swarm` lane or adding a worker on a separate-quota or Tier 1
+model, inspect live availability:
 
-- Call `swarm{action:"models", all:true}` to verify exact accepted model names
-  and check `quota_remaining` / `quota_resets` (and `quota_note` if AI credits
-  cover overages).
-- If the target model is exhausted and uncovered by credits, route immediately
-  to the fallback lane/model in [models.md](models.md) instead of calling `add`,
-  and note the quota-driven fallback.
+- In Antigravity CLI (`v1.5.22+`), run `agy usage` (or `agy usage --json`) for a
+  zero-token check of both pools before deciding whether to open `swarm`.
+- Across all surfaces (Antigravity App and CLI), call
+  `swarm{action:"models", all:true}` before your first `swarm{action:"add"}` to
+  verify exact accepted model names, live `quota_remaining` / `quota_resets`,
+  and `quota_note` (whether AI credits cover overages).
+- If the target pool is exhausted and uncovered by credits, route immediately to
+  the fallback lane/model in [models.md](models.md) without calling `add`, and
+  disclose the quota-driven fallback.
 
-## 2. Lean roster and brief hygiene
+## 2. Lean roster, sharding, `fork`, and brief hygiene
 
 - **Name the swarm once** (`swarm{action:"title", title:"<short goal>"}`) when
   opening the lane.
 - **Spawn only task workers** named for their job (`impl-auth`, `review-auth`).
   Omit `narrator` and `monitor` unless the user explicitly asks for them.
+- **Shard parallel slices cleanly:** Pass `tasks:[...]` (or `n`) on
+  `swarm{action:"add"}` to fan out homogeneous work across `<name>-1`..`<name>-<k>`,
+  paired with `workspace:"share"` or `"branch"` whenever concurrent workers edit
+  or build.
+- **Keep reviewers fresh; scope `fork` strictly:** Pass `fork:"<member>"` (or
+  `"coordinator"`) only for warm-context continuations or sub-investigations
+  that genuinely need prior history. Start every independent reviewer and
+  challenger fresh (omit `fork`) so author context never biases verification.
 - **Pin `model` explicitly** on every `swarm{action:"add"}` call using an exact
   name from [models.md](models.md) verified in Section 1.
 - **Write self-contained, secret-free briefs.** Workers start with a clean
-  context and every brief is public on the shared board. State exact file scope,
-  non-goals, verification commands, and completion format: instruct the worker
-  to post `@coordinator [done] <concise summary, changed paths, verification
-  evidence>` (or `@coordinator [blocked] <cause>`).
+  context (unless forked) and every brief is public on the shared board. State
+  exact file scope, non-goals, verification commands, and completion format:
+  instruct the worker to post `@coordinator [done] <concise summary, changed
+  paths, verification evidence>` (or `@coordinator [blocked] <cause>`).
 - **Enforce read-only roles in the brief.** `swarm` workers have full tools; for
-  reviewers and challengers, state explicitly in the brief that they must not
-  edit files or run mutating commands.
+  reviewers and challengers, instruct read-only analysis with zero file edits or
+  mutating commands.
 
 ## 3. Board turn lifecycle and waiting
 
@@ -47,10 +58,12 @@ availability:
 
 ## 4. Mid-run quota failover (hot-swap)
 
-When a worker pauses on quota exhaustion or receives a `[quota]` warning:
+When a worker hits quota exhaustion, it pauses and **does not auto-resume** when
+quota refreshes (it stays paused until its model is switched, a new board post
+mentions it, or you message it directly):
 
-1. Check `swarm{action:"status"}` and wait until the worker is `waiting` (do not
-   switch a `working` worker mid-turn).
+1. Check `swarm{action:"status"}` and wait until the worker is `waiting` (wait
+   for a `working` turn to finish before switching).
 2. Keep the worker alive — **never `kill` and re-`add` for quota exhaustion**.
    Call `swarm{action:"model", name:"<worker>", model:"<fallback from models.md>"}`
    so it retains its full conversation history and resumes where it stopped.
