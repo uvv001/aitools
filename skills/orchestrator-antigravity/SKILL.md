@@ -22,10 +22,11 @@ dispatching when continuing after `/compact`, `/model` change, or `/resume` (or
 when the user re-invokes `/orchestrator-antigravity`).
 
 Confirm the primary session runs a standalone model from [models.md](models.md)
-rather than Antigravity's built-in `Orchestrator` plan/execute preset. If
-built-in `Orchestrator` is active, warn the user once — it lacks mid-run quota
-failover and couples `Model="inherit"` to its executor — and recommend switching
-`/model` to the preferred standalone orchestrator model.
+rather than Antigravity's built-in two-phase `Orchestrator` preset (distinct
+planner and executor). If built-in two-phase `Orchestrator` is active, warn the
+user once — it lacks mid-run quota failover and couples `Model="inherit"` to its
+executor — and recommend switching `/model` to the preferred standalone model in
+[models.md](models.md).
 
 ## 2. Delegation rules
 
@@ -44,64 +45,69 @@ failover and couples `Model="inherit"` to its executor — and recommend switchi
   or full file dumps.
 - **Parallelize independent work safely.** Dispatch independent workers in
   parallel with disjoint file scopes, isolated workspaces (`share` or `branch`
-  for concurrent editors), and explicit ownership of git and validation. Queue
-  dependent steps.
+  for concurrent editors or builders), and explicit ownership of git and
+  validation. Queue dependent steps.
 - **Preserve continuity state.** Record active orchestrator mode, active lane or
-  swarm roster, the author model of in-flight changes, any quota fallbacks, and
-  the next delegated action in working notes or handoffs so recovery after
-  compaction keeps protocol and review pairing intact.
+  swarm roster, unlanded `share`/`branch` workspaces or branches, the author
+  model of in-flight changes, any quota fallbacks, and the next delegated action
+  in working notes or handoffs so recovery after compaction keeps protocol,
+  workspaces, and review pairing intact.
 
 ## 3. Lane, role, and model selection
 
-Select the **task tier** from [models.md](models.md) first, then dispatch on its
-assigned **lane**:
+Match **complexity tier, work type, and quota pool** in [models.md](models.md)
+first, then dispatch on its assigned **lane**:
 
-- **`invoke_subagent` lane (default stable lane):** Use for local read-only
-  exploration (`TypeName="research"`), external web research (`TypeName="self"`,
-  instructed read-only), browser/visual checks (`TypeName="self"` or an
-  installed inspector agent), trivial mechanical work, Gemini-quota coding and
-  verification (`TypeName="self"`), and Neon-tier work via `Model="inherit"`
-  when the primary session is standalone Neon. Always pass an explicit `Model`
-  tier from [models.md](models.md) (check `invoke_subagent` tier mappings
-  there before assuming a tier's underlying model). Kill finished subagents
-  via `manage_subagents` after landing any `share`/`branch` changes.
+- **`invoke_subagent` lane (default stable lane):** Use for work routed to
+  `invoke_subagent` in [models.md](models.md) (`research` read-only sandbox,
+  `self`, installed inspector agents, or transient `define_subagent` roles).
+  Always pass an explicit `Model` tier from [models.md](models.md) after
+  checking its runtime resolution there. Before killing a `share`/`branch`
+  subagent via `manage_subagents`, have it commit its changes, merge or
+  cherry-pick them into the main workspace, and verify — killing deletes its
+  isolated workspace permanently.
 - **`swarm` lane (exact-model and cross-quota lane):** This skill explicitly
   instructs you to call the `swarm` tool whenever a task routes to the `swarm`
-  lane in [models.md](models.md) (separate Claude-quota execution, cross-family
-  review, or Tier 1 heavy escalation). Before your first `swarm` call in a
-  session, read [swarm-lane.md](swarm-lane.md) and follow its quota pre-check,
-  lean-roster, board-handoff, hot-swap failover, and workspace-landing rules.
-- **Current models only:** Dispatch only models listed in [models.md](models.md)
-  (verified live on the `swarm` lane per [swarm-lane.md](swarm-lane.md)).
+  lane in [models.md](models.md) (separate Claude-quota code or prose,
+  cross-family review or challenge, Tier 1 step-up, and heavy escalation).
+  Before your first `swarm` call in a session, read [swarm-lane.md](swarm-lane.md)
+  and follow its full protocol.
+- **Current models only:** Dispatch only `Model` tiers (`invoke_subagent`) and
+  exact model slugs (`swarm`) listed in [models.md](models.md). If
+  `swarm{action:"models", all:true}` shows a listed slug is unavailable, use the
+  closest verified fallback from [models.md](models.md) (or the
+  `invoke_subagent` lane) and notify the user that `models.md` needs updating.
 
 ## 4. Review, escalation, and quota failover
 
 - **Independent cross-family review:** For non-trivial changes, check the author
-  model before dispatching review and select a distinct reviewer model from
-  [models.md](models.md) (preferring the opposite model family). If the author
-  model is unknown, report that reviewer independence is unverified; if the
-  opposite quota pool is exhausted, fall back per [models.md](models.md) and
-  disclose same-family review explicitly.
-- **Second opinion:** When a design choice is costly to reverse or evidence
-  conflicts, define an isolated read-only challenger with
-  `define_subagent(EnableWriteTools=false)` and dispatch it via
-  `invoke_subagent` (using a Tier 1 or `flash` model from [models.md](models.md)),
-  or use a read-only `swarm` worker on the opposite model family. Pass the
-  decision, the evidence, and the assumption to challenge.
-- **Escalation:** When a **simple** attempt misses the bar, escalate to
-  Executor 2 (`flash`) or Tier 1; when a **standard-executor** attempt misses
-  the quality bar, escalate to a **Tier 1** model from [models.md](models.md).
-  Pass three items in the escalation brief:
+  model before dispatching review and select a distinct fresh-context reviewer
+  model from [models.md](models.md) (preferring the opposite model family; omit
+  `fork` on `swarm` reviewers). If the author model is unknown, report that
+  reviewer independence is unverified; if the opposite quota pool is exhausted,
+  fall back per [models.md](models.md) and disclose same-family review
+  explicitly.
+- **Second opinion / challenger:** When a design choice is costly to reverse or
+  evidence conflicts, dispatch a fresh read-only challenger from
+  [models.md](models.md) — preferring an opposite-family `swarm` worker (omit
+  `fork`), and falling back to defining a read-only role with
+  `define_subagent(EnableWriteTools=false)` and dispatching it via
+  `invoke_subagent` per [models.md](models.md) when the opposite pool is
+  exhausted. Pass the decision, the evidence, and the assumption to challenge.
+- **Escalation:** Follow the escalation ladder in [models.md](models.md):
+  `Simple / mechanical` → `Executor 1` / `Executor 2` (or `Prose & documents`) →
+  `Tier 1 (default)` → `Tier 1 (step-up)` → `Tier 1 (heavy escalation)`. Pass
+  three items in every escalation brief:
   1. The unmet criterion.
   2. The failing test, error, or observed mismatch.
   3. What the prior attempt tried.
   Verify the corrected evidence against the original criterion.
 - **Quota failover:** Run the live quota pre-check in [swarm-lane.md](swarm-lane.md)
-  before dispatching any worker on `swarm`. If the target pool is exhausted
-  before start, route immediately to the fallback lane or model in
-  [models.md](models.md). If a `swarm` worker hits quota mid-task, hot-swap its
-  model per [swarm-lane.md](swarm-lane.md) rather than abandoning its context,
-  and note the switch in your report.
+  before opening or adding to `swarm`. If the target pool is exhausted
+  pre-flight, route immediately to the fallback lane or model in
+  [models.md](models.md). If a `swarm` worker pauses on quota exhaustion
+  mid-task, hot-swap its model per [swarm-lane.md](swarm-lane.md) and note the
+  switch in your report.
 
 ## 5. Completion check
 
@@ -112,8 +118,8 @@ Before reporting a step complete, confirm:
   [models.md](models.md), every `swarm` dispatch pinned an explicit model from
   [models.md](models.md), and any quota fallback (including pre-flight rerouting
   away from `swarm`) is disclosed.
-- For non-trivial changes, the author model, distinct reviewer model, and
-  disposition of blocking findings are accounted for (or unverified /
+- For non-trivial changes, the author model, distinct fresh-context reviewer
+  model, and disposition of blocking findings are accounted for (or unverified /
   same-family quota fallback is stated explicitly).
 - Every `share`/`branch` workspace edit was landed before killing its subagent
   or `swarm` worker.
