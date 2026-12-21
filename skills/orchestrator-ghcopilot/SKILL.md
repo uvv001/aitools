@@ -25,6 +25,10 @@ after compaction, `/model` change, or `/resume`.
   orientation lookups needed to write accurate subagent briefs. Edit repository
   files or run checks directly only when the user explicitly approves that exact
   action.
+- **Write outcome-driven briefs.** Define the target, why the work is needed,
+  acceptance criteria, and hard constraints (such as approved design decisions
+  and file scopes). Let the subagent decide how to reach the target within those
+  bounds.
 - **Resume delegating after plan mode.** As soon as plan mode exits, delegate
   implementation and verification runs to subagents.
 - **Request compact reports.** Ask subagents for concise summaries containing
