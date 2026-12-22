@@ -34,7 +34,7 @@ model, inspect live availability:
   that genuinely need prior history. Start every independent reviewer and
   challenger fresh (omit `fork`) so author context never biases verification.
 - **Pin `model` explicitly** on every `swarm{action:"add"}` call using an exact
-  name from [models.md](models.md) verified in Section 1.
+  model slug from [models.md](models.md) verified in Section 1.
 - **Write self-contained, secret-free briefs.** Workers start with a clean
   context (unless forked) and every brief is public on the shared board. State
   exact file scope, non-goals, verification commands, and completion format:

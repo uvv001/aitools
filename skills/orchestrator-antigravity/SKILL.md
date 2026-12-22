@@ -15,7 +15,7 @@ stays clean and compact.
 ## 1. Load current routing and verify mode
 
 Read [models.md](models.md) immediately on every invocation of this skill. Treat
-it as the single source of truth for lane selection, tier mappings, and model
+it as the single source of truth for lane selection, model options, and model
 routing. Re-read both this file and [models.md](models.md) (plus
 [swarm-lane.md](swarm-lane.md) if a swarm is active or planned) before
 dispatching when continuing after `/compact`, `/model` change, or `/resume` (or
@@ -49,9 +49,9 @@ executor — and recommend switching `/model` to the preferred standalone model 
   validation. Queue dependent steps.
 - **Preserve continuity state.** Record active orchestrator mode, active lane or
   swarm roster, unlanded `share`/`branch` workspaces or branches, the author
-  model of in-flight changes, any quota fallbacks, and the next delegated action
-  in working notes or handoffs so recovery after compaction keeps protocol,
-  workspaces, and review pairing intact.
+  model of in-flight changes, any quota or enum fallbacks, and the next
+  delegated action in working notes or handoffs so recovery after compaction
+  keeps protocol, workspaces, and review pairing intact.
 
 ## 3. Lane, role, and model selection
 
@@ -61,19 +61,22 @@ first, then dispatch on its assigned **lane**:
 - **`invoke_subagent` lane (default stable lane):** Use for work routed to
   `invoke_subagent` in [models.md](models.md) (`research` read-only sandbox,
   `self`, installed inspector agents, or transient `define_subagent` roles).
-  Always pass an explicit `Model` tier from [models.md](models.md) after
-  checking its runtime resolution there. Before killing a `share`/`branch`
-  subagent via `manage_subagents`, have it commit its changes, merge or
-  cherry-pick them into the main workspace, and verify — killing deletes its
-  isolated workspace permanently.
+  This skill explicitly instructs you to pass an explicit `Model` option from
+  [models.md](models.md) — preferring exact Gemini display names whenever they
+  appear in `invoke_subagent`'s `Model` enum, and otherwise falling back to the
+  mapped built-in tier or matching `swarm` exact slug listed in
+  [models.md](models.md). Before killing a `share`/`branch` subagent via
+  `manage_subagents`, have it commit its changes, merge or cherry-pick them into
+  the main workspace, and verify — killing deletes its isolated workspace
+  permanently.
 - **`swarm` lane (exact-model and cross-quota lane):** This skill explicitly
   instructs you to call the `swarm` tool whenever a task routes to the `swarm`
-  lane in [models.md](models.md) (separate Claude-quota code or prose,
-  cross-family review or challenge, Tier 1 step-up, and heavy escalation).
-  Before your first `swarm` call in a session, read [swarm-lane.md](swarm-lane.md)
-  and follow its full protocol.
-- **Current models only:** Dispatch only `Model` tiers (`invoke_subagent`) and
-  exact model slugs (`swarm`) listed in [models.md](models.md). If
+  lane in [models.md](models.md) (including separate Claude-quota work,
+  cross-family review or challenge, board coordination, or exact-slug Gemini
+  fallbacks). Before your first `swarm` call in a session, read
+  [swarm-lane.md](swarm-lane.md) and follow its full protocol.
+- **Current models only:** Dispatch only `Model` options (`invoke_subagent`)
+  and exact model slugs (`swarm`) listed in [models.md](models.md). If
   `swarm{action:"models", all:true}` shows a listed slug is unavailable, use the
   closest verified fallback from [models.md](models.md) (or the
   `invoke_subagent` lane) and notify the user that `models.md` needs updating.
@@ -90,14 +93,14 @@ first, then dispatch on its assigned **lane**:
 - **Second opinion / challenger:** When a design choice is costly to reverse or
   evidence conflicts, dispatch a fresh read-only challenger from
   [models.md](models.md) — preferring an opposite-family `swarm` worker (omit
-  `fork`), and falling back to defining a read-only role with
-  `define_subagent(EnableWriteTools=false)` and dispatching it via
-  `invoke_subagent` per [models.md](models.md) when the opposite pool is
-  exhausted. Pass the decision, the evidence, and the assumption to challenge.
-- **Escalation:** Follow the escalation ladder in [models.md](models.md):
-  `Simple / mechanical` → `Executor 1` / `Executor 2` (or `Prose & documents`) →
-  `Tier 1 (default)` → `Tier 1 (step-up)` → `Tier 1 (heavy escalation)`. Pass
-  three items in every escalation brief:
+  `fork`), and falling back to a fresh read-only same-family challenger per
+  [models.md](models.md) when the opposite pool is exhausted (disclosing
+  same-family challenge explicitly). Pass the decision, the evidence, and the
+  assumption to challenge.
+- **Escalation:** Follow the task-to-lane tiers in [models.md](models.md) in
+  ascending order: `Simple / mechanical` → `Executor 1` / `Executor 2` (or
+  `Prose & documents`) → `Tier 1 (default)` → `Tier 1 (step-up)` → `Tier 1
+  (heavy escalation / deep audit)`. Pass three items in every escalation brief:
   1. The unmet criterion.
   2. The failing test, error, or observed mismatch.
   3. What the prior attempt tried.
@@ -114,10 +117,10 @@ first, then dispatch on its assigned **lane**:
 Before reporting a step complete, confirm:
 - Execution and verification runs were delegated (any direct action matches an
   explicit user approval for that exact action).
-- Every `invoke_subagent` call passed an explicit `Model` tier from
+- Every `invoke_subagent` call passed an explicit `Model` option from
   [models.md](models.md), every `swarm` dispatch pinned an explicit model from
-  [models.md](models.md), and any quota fallback (including pre-flight rerouting
-  away from `swarm`) is disclosed.
+  [models.md](models.md), and any quota or enum fallback (including pre-flight
+  rerouting away from `swarm`) is disclosed.
 - For non-trivial changes, the author model, distinct fresh-context reviewer
   model, and disposition of blocking findings are accounted for (or unverified /
   same-family quota fallback is stated explicitly).
