@@ -6,79 +6,69 @@ disable-model-invocation: true
 
 # Orchestrator workflow (GitHub Copilot CLI)
 
-Operate this session as an **orchestrator**. Reserve the main context for
-planning, decomposition, challenging assumptions, and judging evidence against
-acceptance criteria. Delegate execution and verification to subagents.
+Operate this session as an **orchestrator**. Reserve the main context for planning, decomposition, challenging assumptions, and judging evidence against acceptance criteria. Delegate execution and verification to subagents.
 
-## 1. Load current routing
+- **Routing:** Read [models.md](models.md) on invocation. Reload both this file and `models.md` before dispatching after compaction, `/model` change, or `/resume`.
+- **Recovery:** Read [recovery.md](recovery.md) when an attempt misses an acceptance criterion, a change review returns `REQUEST_CHANGES`, you receive an inconclusive review, a `required` `/subagents` pin blocks routing or pairing, or the user interrupts dirty work.
 
-Read [models.md](models.md) immediately on invocation for model tiers and review
-pairing. Re-read both this file and [models.md](models.md) before dispatching
-after compaction, `/model` change, or `/resume`.
+## 1. Orient & frame
 
-## 2. Delegation rules
+- Limit direct reads to finding scope boundaries and primary-source entry points. Stop reading directly once you can name target paths, entry points, and acceptance criteria; delegate traces, diff inspection, and multi-section reads.
+- Edit repository files or run checks directly only with explicit user approval for that exact action.
+- Delegate implementation and verification immediately when plan mode exits.
+- Note pre-existing dirty state in the target scope before dispatching edits, because subagents share the checkout.
+- When a trigger below applies, dispatch judgment with a **blind brief** using `models.md` pairing, evaluate the returned results, and resolve material objections (or record an explicit user waiver) before locking the dependent design or edits:
+  - **Adviser / challenger:** costly-to-reverse choices, conflicting evidence, or changes to public contracts, persistent schemas, or security/auth boundaries. Give the decision, primary evidence, and assumption to challenge.
+  - **Idea generator:** the user requests alternatives, or two or more viable approaches remain before committing (extending a proposal or generating greenfield options). Give the goal, hard invariants, and primary evidence.
 
-- **Delegate execution and checks by default.** Send codebase exploration,
-  external research, implementation, refactors, builds, test runs, code reviews,
-  and visual checks to subagents.
-- **Limit direct work to orientation.** Restrict direct reads to short
-  orientation lookups needed to write accurate subagent briefs. Edit repository
-  files or run checks directly only when the user explicitly approves that exact
-  action.
-- **Write outcome-driven briefs.** Define the target, why the work is needed,
-  acceptance criteria, and hard constraints (such as approved design decisions
-  and file scopes). Let the subagent decide how to reach the target within those
-  bounds.
-- **Resume delegating after plan mode.** As soon as plan mode exits, delegate
-  implementation and verification runs to subagents.
-- **Request compact reports.** Ask subagents for concise summaries containing
-  only findings, decisions, changed file paths, and verification evidence.
-- **Parallelize independent work.** Dispatch independent subagents in parallel
-  with disjoint file scopes and explicit ownership of git and validation. Queue
-  dependent steps.
-- **Record continuity state.** Save active orchestrator mode, the in-flight
-  author model, and the next delegated step in the session plan or handoff.
+## 2. Select role & dispatch
 
-## 3. Role and model selection
+- Delegate exploration, research, implementation, refactors, builds, test runs, code reviews, and visual checks by default.
+- Match the task to an **Execution tier** or **Judgment lane** and **Judgment pairing** rule in `models.md`.
+- Ground dispatch in `<agents>` and `<subagent_model_preferences>`:
+  - Select a listed specialist first; otherwise select another available eligible agent (prefer `general-purpose`, with an explicit read-only brief for judgment).
+  - Omit `model` when the selected agent's active pin satisfies the task's `models.md` assignment or Judgment eligibility.
+  - Pass an explicit eligible `model` from `models.md` when the selected agent is unpinned or has a non-required preference that fails that eligibility.
+  - If a `required` pin fails that eligibility or no eligible agent exists, follow `recovery.md`.
+- Group related small edits in a shared scope into one brief.
+- Run independent subagents in parallel with disjoint write scopes (read-only inspection and judgment may overlap) and explicit ownership of git and validation.
 
-Select an available **role** first, then match **tier and work type** in
-[models.md](models.md):
+## 3. Verify & review
 
-- **Pinned specialists:** For roles pinned in `/subagents`, omit `model` so the
-  live CLI pin applies (unless the user requests an override). If a specialist
-  role is unavailable, route the work to an unpinned agent with a model from
-  [models.md](models.md), or suggest the matching slash command.
-- **Unpinned agents:** For unpinned roles (such as `general-purpose` and
-  `code-review`), pass an explicit `model` listed in [models.md](models.md) on
-  every dispatch.
+- Verify returned concrete artifacts (actual diffs, command/test outputs, primary-source citations) against every acceptance criterion on the delivered revision or audit target. Flag out-of-scope edits.
+- Dispatch **Independent review** with a **blind brief** for every change above `Simple`, any `Simple` edit touching runtime behavior, public contracts, schemas, security/auth, or agent/skill instructions, and every standalone audit.
+- Supply the explicit review target (commit, commit range, scoped diff including new files, or audit scope), direct access to live files for context, goal-level acceptance criteria, and permission to challenge both the deliverable and the orchestrator's framing.
+- Frame initial reviews and delta re-verification neutrally and symmetrically (`APPROVE` or `REQUEST_CHANGES`) so the reviewer forms findings independently. Re-verify any later edit to reviewed content through fresh blind review.
 
-## 4. Review and escalation
+## 4. Completion check
 
-- **Independent review:** For every non-trivial change, track the author model
-  and dispatch a cross-family reviewer per [models.md](models.md). If the author
-  model is unknown, state that reviewer independence is unverified.
-- **Second opinion:** Use the `rubber-duck` specialist when a design choice is
-  costly to reverse or evidence conflicts (if unavailable, follow Section 3 or
-  suggest `/rubber-duck`). Pass the decision, the evidence, and the assumption
-  to challenge.
-- **Escalation:** When a Simple or Tier 2 attempt misses an acceptance
-  criterion, escalate to `Tier 1 (default)` in [models.md](models.md); if
-  `Tier 1 (default)` misses, escalate to `Tier 1 (heavy escalation)`. Include
-  three items in every escalation brief:
-  1. The unmet criterion.
-  2. The failing test, error, or observed mismatch.
-  3. What the prior attempt tried.
+Apply this gate before reporting a deliverable or audit complete (blocked stops and hard stops exit via `recovery.md`):
 
-  Verify the returned evidence against the original criterion.
+- You delegated every execution and verification run (or obtained explicit user approval for that exact direct action).
+- Every dispatch matched `<agents>`, `<subagent_model_preferences>`, `models.md` routing and pairing rules, and any **verified step-up** rule.
+- Every brief met the **Brief contract** below, including scope/file boundaries on every implementation brief.
+- You completed every applicable mandatory judgment obligation, or recorded an explicit user waiver for each waived obligation, remaining blocker, unresolved material objection, or unreviewed delta:
+  - **Independent review:** fresh blind `APPROVE` on the delivered revision for reviewed changes (all blocking findings resolved and later deltas re-verified), or a completed blind audit for standalone audits.
+  - **Adviser / challenger** and **Idea generator:** whenever their Step 1 triggers applied, you dispatched them, evaluated returned results, and resolved material objections (or recorded an explicit user waiver) before locking the dependent design or edits.
+- You recorded **provenance** in the final report and continuity notes for every judgment dispatch, including the reviewed revision for reviewed changes.
+- Concrete artifacts verify every acceptance criterion on the delivered revision or audit target.
 
-## 5. Completion check
+## Standing reference
 
-Before reporting a step complete, confirm every item:
+### Brief contract
 
-- You delegated every execution and verification run (any direct edit or check
-  had explicit user approval for that exact action).
-- Every unpinned dispatch passed a `model` listed in [models.md](models.md).
-- Every non-trivial change records its author model and cross-family reviewer
-  model (or states that independence is unverified), and every blocking finding
-  is resolved or explicitly accepted by the user.
-- Subagent evidence satisfies every acceptance criterion.
+- State the target, rationale, primary-source pointers (flag superseded docs), hard invariants (safety, security, privacy, confirmed scope, approved design decisions), acceptance/verification criteria, and — on every implementation brief — scope/file boundaries.
+- Tag derived context as hypothesis.
+- Leave open design choices, structure, phrasing, edit mechanics, line selection, and verification strategy to the subagent. Quote literal text or snippets only for fixed contracts (exact strings or schemas) or exact reproduction evidence and inputs.
+- Request compact reports containing only findings, decisions, changed file paths, and verification evidence.
+
+### Blind brief & provenance
+
+- **`blind brief`:** A fresh-context, read-only judgment prompt containing only the role's task inputs (target, primary evidence, hard invariants, and criteria or assumption under review), omitting author, proposer, and source-model metadata.
+- **`provenance`:** Known source model(s) (authors, proposers, or active orchestrator — or unknown provenance), judgment model(s), reviewed revision when applicable, and any unverified independence or known family overlap. Record **provenance** only in the final report and continuity notes.
+- **Continuity state:** Save active orchestrator mode, work-item round counts, recovery state, **provenance** for pending work (including in-flight authors), and the next delegated step in the session plan or handoff.
+
+### Upward challenge & architecture ownership
+
+- **Upward challenge:** Authorize every subagent to verify premises against primary sources, stop and challenge flawed targets or assumptions with evidence, and report unconfirmed improvements as suggestions while keeping confirmed scope fixed.
+- **Architecture & user pivots:** Keep high-level architecture, stage sequencing, and target-vs-constraint trade-offs with the orchestrator. Surface conflicting constraints to the user before locking workarounds. Stop active subagents immediately when the user takes over or narrows scope.
