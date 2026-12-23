@@ -4,7 +4,7 @@ Operational reference for exact-model delegation via the `swarm` tool. Read this
 before your first `swarm` call in a session. Model routing and fallbacks live in
 [models.md](models.md).
 
-## 1. Pre-flight quota check
+## 1. Pre-flight quota and slug check
 
 Before opening the `swarm` lane or adding a worker on a separate-quota or Tier 1
 model, inspect live availability:
@@ -15,18 +15,18 @@ model, inspect live availability:
   `swarm{action:"models", all:true}` before your first `swarm{action:"add"}` to
   verify exact accepted model slugs, live `quota_remaining` / `quota_resets`,
   and `quota_note` (whether AI credits cover overages).
+- If a listed slug from [models.md](models.md) is unavailable, use its fallback
+  in [models.md](models.md) (or the same/next-tier available slug) and notify
+  the user that `models.md` needs updating.
 - If the target pool is exhausted and uncovered by credits, route immediately to
-  the fallback lane/model in [models.md](models.md) without calling `add`, and
-  disclose the quota-driven fallback.
+  the fallback lane/model in [models.md](models.md) without calling `add`.
 
-## 2. Lean roster, sharding, `fork`, and brief hygiene
+## 2. Lean roster, `fork`, and brief hygiene
 
 - **Name the swarm once** (`swarm{action:"title", title:"<short goal>"}`) when
   opening the lane.
 - **Spawn only task workers** named for their job (`impl-auth`, `review-auth`).
   Omit `narrator` and `monitor` unless the user explicitly asks for them.
-- **Shard parallel slices cleanly:** Pass `tasks:[...]` (or `n`) on
-  `swarm{action:"add"}` to fan out homogeneous work across `<name>-1`..`<name>-<k>`.
 - **Keep reviewers fresh; scope `fork` strictly:** Pass `fork:"<member>"` (or
   `"coordinator"`) only for warm-context continuations or sub-investigations
   that genuinely need prior history. Start every independent reviewer and
@@ -64,8 +64,7 @@ mentions it, or you message it directly):
 2. Keep the worker alive — **never `kill` and re-`add` for quota exhaustion**.
    Call `swarm{action:"model", name:"<worker>", model:"<fallback from models.md>"}`
    so it retains its full conversation history and resumes where it stopped.
-3. Inform the user which model ran out and which fallback model took over, and
-   record the switch in continuity notes.
+3. Disclose and record the switch per [SKILL.md](SKILL.md).
 
 ## 5. Workspaces and teardown
 
