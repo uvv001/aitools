@@ -35,10 +35,22 @@ standalone model from [models.md](models.md) rather than Antigravity's built-in
   orientation lookups needed to write accurate worker briefs. Edit repository
   files or run checks directly only when the user explicitly approves that exact
   action.
-- **Write outcome-driven briefs.** Define the target, why the work is needed,
-  acceptance criteria, verification commands, and hard constraints (approved
-  design decisions, file scopes, non-goals). Let workers decide how to reach the
-  target within those bounds.
+- **Delegate targets, primary sources, and challenge authority.** State the
+  target outcome, why the work is needed, acceptance criteria, hard invariants
+  (safety, security, privacy, confirmed scope, file boundaries), and pointers
+  to authoritative primary sources (live files, logs, raw artifacts; flag
+  superseded docs explicitly). Leave *how* to execute — design, decomposition,
+  structure, phrasing, and verification strategy — to the worker's judgment
+  rather than supplying step-by-step scripts, literal prose, or pre-digested
+  `"verified"` claims (tag any derived context as hypothesis). Explicitly
+  authorize every worker to verify premises against primary sources, stop and
+  challenge flawed orchestrator targets or assumptions with evidence, and
+  surface unconfirmed improvements as suggestions without expanding confirmed
+  scope unilaterally.
+- **Own architecture and user pivots.** Keep high-level architecture, stage
+  sequencing, and target-vs-constraint trade-offs with the orchestrator —
+  surface conflicting constraints to the user before locking workarounds, and
+  stop active subagents immediately when the user takes over or narrows scope.
 - **Resume delegating after plan mode.** As soon as plan mode exits, return to
   delegating implementation and verification runs.
 - **Request compact reports.** Ask workers for concise summaries containing only
@@ -80,9 +92,15 @@ first, then dispatch on its assigned **lane**:
 
 - **Independent cross-family review:** For every non-trivial change, track the
   author model and dispatch a fresh-context opposite-family reviewer per
-  [models.md](models.md). If the author model is unknown, state that reviewer
-  independence is unverified; if the opposite pool is exhausted, use the
-  fallback in [models.md](models.md) and disclose same-family review explicitly.
+  [models.md](models.md) with direct access to live files or worktrees,
+  goal-level acceptance criteria, and explicit permission to challenge both the
+  deliverable and the orchestrator's framing. Keep both initial reviews and
+  delta re-verification prompts symmetric (`APPROVE` or `REQUEST_CHANGES`),
+  omitting `"verify items 1..N"` checkoff lists, verdict nudges, and
+  author-model or quota-fallback metadata. If the author model is unknown,
+  state that reviewer independence is unverified; if the opposite pool is
+  exhausted, use the fallback in [models.md](models.md) and disclose
+  same-family review to the user rather than in the reviewer's brief.
 - **Second opinion / challenger:** When a design choice is costly to reverse or
   evidence conflicts, dispatch a fresh read-only challenger per
   [models.md](models.md) (disclosing same-family challenge explicitly if the
@@ -119,4 +137,6 @@ Before reporting a step complete, confirm every item:
   the user.
 - Every `share`/`branch` workspace edit was landed and verified before killing
   its subagent or `swarm` worker.
-- Delegated verification evidence satisfies every acceptance criterion.
+- Returned concrete artifacts (actual diffs, command/test outputs,
+  primary-source citations) — not self-reported completion claims — verify
+  every acceptance criterion.
