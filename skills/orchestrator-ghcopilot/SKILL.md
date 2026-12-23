@@ -21,14 +21,34 @@ after compaction, `/model` change, or `/resume`.
 - **Delegate execution and checks by default.** Send codebase exploration,
   external research, implementation, refactors, builds, test runs, code reviews,
   and visual checks to subagents.
-- **Limit direct work to orientation.** Restrict direct reads to short
-  orientation lookups needed to write accurate subagent briefs. Edit repository
-  files or run checks directly only when the user explicitly approves that exact
-  action.
-- **Write outcome-driven briefs.** Define the target, why the work is needed,
-  acceptance criteria, and hard constraints (such as approved design decisions
-  and file scopes). Let the subagent decide how to reach the target within those
-  bounds.
+- **Limit direct work to orientation.** Restrict direct reads to brief
+  orientation lookups that identify scope boundaries and primary-source entry
+  points. Leave line-level inspection to subagents. Edit repository files or run
+  checks directly only when the user explicitly approves that exact action.
+- **Write outcome-driven briefs.** Define the target, rationale,
+  primary-source pointers (flag superseded docs), hard invariants (safety,
+  security, privacy, confirmed scope, approved design decisions),
+  acceptance/verification criteria, and — explicitly in every implementation
+  brief — scope/file boundaries. Tag derived context as hypothesis. Point to
+  primary sources or approved findings and leave open design choices,
+  structure, phrasing, edit mechanics, line selection, and verification
+  strategy to the subagent; quote literal text or snippets only for fixed
+  contracts (exact strings or schemas) or exact reproduction evidence and
+  inputs.
+- **Upward challenge.** Authorize every subagent to verify premises against
+  primary sources, stop and challenge flawed targets or assumptions with
+  evidence, and report unconfirmed improvements as suggestions while keeping
+  confirmed scope fixed.
+- **Own architecture and user pivots.** Keep high-level architecture, stage
+  sequencing, and target-vs-constraint trade-offs with the orchestrator.
+  Surface conflicting constraints to the user before locking workarounds. Stop
+  active subagents immediately when the user takes over or narrows scope.
+  Because subagents share the checkout, note pre-existing dirty state in the
+  target scope before editing, and inspect in-flight edits before resuming or
+  handing off. Flag out-of-scope edits. On a stop or pivot, keep edits with
+  unclear ownership and ask the user before reverting them.
+- **Batch related trivial edits.** Group related small edits in a shared scope
+  into one brief rather than dispatching separate subagents per small edit.
 - **Resume delegating after plan mode.** As soon as plan mode exits, delegate
   implementation and verification runs to subagents.
 - **Request compact reports.** Ask subagents for concise summaries containing
@@ -36,8 +56,9 @@ after compaction, `/model` change, or `/resume`.
 - **Parallelize independent work.** Dispatch independent subagents in parallel
   with disjoint file scopes and explicit ownership of git and validation. Queue
   dependent steps.
-- **Record continuity state.** Save active orchestrator mode, the in-flight
-  author model, and the next delegated step in the session plan or handoff.
+- **Record continuity state.** Save active orchestrator mode, all author
+  models contributing to each pending change (including in-flight authors), and
+  the next delegated step in the session plan or handoff.
 
 ## 3. Role and model selection
 
@@ -54,13 +75,28 @@ Select an available **role** first, then match **tier and work type** in
 
 ## 4. Review and escalation
 
-- **Independent review:** For every non-trivial change, track the author model
-  and dispatch a cross-family reviewer per [models.md](models.md). If the author
-  model is unknown, state that reviewer independence is unverified.
-- **Second opinion:** Use the `rubber-duck` specialist when a design choice is
-  costly to reverse or evidence conflicts (if unavailable, follow Section 3 or
-  suggest `/rubber-duck`). Pass the decision, the evidence, and the assumption
-  to challenge.
+- **Blind independent review:** For every non-trivial change, track the author
+  model(s) and dispatch a **blind**, **read-only** (no file edits),
+  fresh-context reviewer eligible under **Review pairing** in
+  [models.md](models.md). Give it an explicit review target (commit, commit
+  range, or scoped diff including new files), direct access to live files for
+  context, goal-level acceptance criteria, and explicit permission to challenge
+  both the deliverable and the orchestrator's framing. If a pinned review role
+  fails **Review pairing** eligibility in [models.md](models.md), leave the pin
+  intact and dispatch a **read-only** unpinned role with an eligible model from
+  [models.md](models.md); if none is available, mark review blocked and ask the
+  user.
+  Frame both initial reviews and delta re-verification prompts symmetrically
+  (`APPROVE` or `REQUEST_CHANGES`). Keep reviewer briefs blind to author-model
+  metadata and free of checkoff lists or verdict nudges. Disclose the author
+  model(s), reviewer model, and any unknown authorship, unverified independence,
+  or known family overlap only in the final report and continuity notes — never
+  inside the reviewer brief.
+- **Second opinion:** Use the `rubber-duck` specialist as **read-only** (no
+  file edits) when a design choice is costly to reverse or evidence conflicts
+  (if unavailable, dispatch a **read-only** fallback per Section 3 or suggest
+  `/rubber-duck`). Give it fresh context with the decision, primary evidence,
+  and assumption to challenge.
 - **Escalation:** When a Simple or Tier 2 attempt misses an acceptance
   criterion, escalate to `Tier 1 (default)` in [models.md](models.md); if
   `Tier 1 (default)` misses, escalate to `Tier 1 (heavy escalation)`. Include
@@ -78,7 +114,15 @@ Before reporting a step complete, confirm every item:
 - You delegated every execution and verification run (any direct edit or check
   had explicit user approval for that exact action).
 - Every unpinned dispatch passed a `model` listed in [models.md](models.md).
-- Every non-trivial change records its author model and cross-family reviewer
-  model (or states that independence is unverified), and every blocking finding
-  is resolved or explicitly accepted by the user.
-- Subagent evidence satisfies every acceptance criterion.
+- Every brief stated acceptance/verification criteria, and every implementation
+  brief stated scope/file boundaries.
+- Every non-trivial change records its author model(s), fresh-context reviewer
+  model, and reviewed revision in the final report and continuity notes (plus
+  any unknown authorship, unverified independence, or known family overlap). The
+  delivered revision
+  is covered by reviewer approval (with every blocking finding resolved and any
+  later change to reviewed content re-verified via fresh blind review), or each
+  remaining blocker or unreviewed delta has an explicit user waiver recorded.
+- Returned concrete artifacts (actual diffs, command/test outputs,
+  primary-source citations) verify every acceptance criterion on the delivered
+  revision.

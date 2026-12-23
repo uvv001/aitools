@@ -16,8 +16,11 @@ Choose the tier by uncertainty and risk, even for single-file edits.
 
 ## Review pairing
 
-For `code-review` or Tier 1 review, choose a Tier 1 model from a different
-family than the author (use Tier 1 default unless heavy escalation applies):
+For `code-review` or Tier 1 review, choose a Tier 1 model outside all known
+author families (use Tier 1 default unless heavy escalation applies). Relax
+family exclusion only when no outside Tier 1 family exists. Independently of
+eligibility, disclose unknown authorship, unverified independence, or known
+family overlap to the user only.
 
 - **Gemini author** (`gemini-4-*`, `gemini-helium`): `gpt-6.2-sol` (heavy: `gpt-6.3-astra`).
 - **OpenAI author** (`gpt-*`): `gemini-4-neon` (heavy: `gemini-4-carbon`).
