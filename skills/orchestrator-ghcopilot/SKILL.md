@@ -12,9 +12,10 @@ acceptance criteria. Delegate execution and verification to subagents.
 
 ## 1. Load current routing
 
-Read [models.md](models.md) immediately on invocation for model tiers and review
-pairing. Re-read both this file and [models.md](models.md) before dispatching
-after compaction, `/model` change, or `/resume`.
+Read [models.md](models.md) immediately on invocation for execution tiers, the
+judgment lane, and judgment pairing. Re-read both this file and
+[models.md](models.md) before dispatching after compaction, `/model` change, or
+`/resume`.
 
 ## 2. Delegation rules
 
@@ -54,58 +55,105 @@ after compaction, `/model` change, or `/resume`.
 - **Request compact reports.** Ask subagents for concise summaries containing
   only findings, decisions, changed file paths, and verification evidence.
 - **Parallelize independent work.** Dispatch independent subagents in parallel
-  with disjoint file scopes and explicit ownership of git and validation. Queue
-  dependent steps.
-- **Record continuity state.** Save active orchestrator mode, all author
-  models contributing to each pending change (including in-flight authors), and
-  the next delegated step in the session plan or handoff.
+  with disjoint write scopes (read-only inspection and judgment may overlap) and
+  explicit ownership of git and validation. Queue dependent steps.
+- **Record continuity state.** Save active orchestrator mode, work-item
+  review/fix round counts, loop-breaker state (whether triggered for each
+  pending work item), all known author and proposer models for each pending
+  change, audit, or decision (including in-flight authors), and the next
+  delegated step in the session plan or handoff.
 
 ## 3. Role and model selection
 
-Select an available **role** first, then match **tier and work type** in
-[models.md](models.md):
+Select an available **role** first, then match **execution tier** or
+**judgment lane** in [models.md](models.md):
 
-- **Pinned specialists:** For roles pinned in `/subagents`, omit `model` so the
-  live CLI pin applies (unless the user requests an override). If a specialist
-  role is unavailable, route the work to an unpinned agent with a model from
-  [models.md](models.md), or suggest the matching slash command.
-- **Unpinned agents:** For unpinned roles (such as `general-purpose` and
-  `code-review`), pass an explicit `model` listed in [models.md](models.md) on
-  every dispatch.
+- **Pinned specialists:** For execution roles pinned in `/subagents`, omit
+  `model` so the live CLI pin applies (unless the user requests an override).
+  During **Execution escalation** (Section 4), track the previous effective
+  execution tier from [models.md](models.md) and require a verified tier
+  step-up. If the target execution pin resolves below the target tier or outside
+  [models.md](models.md), leave the pin intact and dispatch an unpinned executor
+  at the target tier from [models.md](models.md). If the previous pinned
+  execution model is outside [models.md](models.md) (unclassified) so a tier
+  step-up cannot be verified, use the no-verifiable-step-up path in Section 4
+  instead of counting a nominal step-up. For judgment roles, check **Judgment
+  lane** and **Judgment pairing** eligibility in [models.md](models.md) before
+  applying a pin. If a specialist role is unavailable or a pin fails
+  eligibility, leave the pin intact and dispatch an eligible unpinned agent
+  (**read-only** for judgment roles) with an explicit `model` from
+  [models.md](models.md). When no eligible unpinned dispatch is available,
+  suggest the matching slash command only if its configured model meets the
+  target tier in [models.md](models.md) (for execution) or **Judgment lane** and
+  **Judgment pairing** eligibility in [models.md](models.md) (for judgment);
+  otherwise mark the step blocked and ask the user.
+- **Unpinned agents:** For unpinned roles (such as `general-purpose`, or
+  unpinned `code-review`), pass an explicit `model` listed in
+  [models.md](models.md) on every dispatch.
 
-## 4. Review and escalation
+## 4. Judgment and recovery
 
-- **Blind independent review:** For every non-trivial change, track the author
-  model(s) and dispatch a **blind**, **read-only** (no file edits),
-  fresh-context reviewer eligible under **Review pairing** in
-  [models.md](models.md). Give it an explicit review target (commit, commit
-  range, or scoped diff including new files), direct access to live files for
-  context, goal-level acceptance criteria, and explicit permission to challenge
-  both the deliverable and the orchestrator's framing. If a pinned review role
-  fails **Review pairing** eligibility in [models.md](models.md), leave the pin
-  intact and dispatch a **read-only** unpinned role with an eligible model from
-  [models.md](models.md); if none is available, mark review blocked and ask the
-  user.
-  Frame both initial reviews and delta re-verification prompts symmetrically
-  (`APPROVE` or `REQUEST_CHANGES`). Keep reviewer briefs blind to author-model
-  metadata and free of checkoff lists or verdict nudges. Disclose the author
-  model(s), reviewer model, and any unknown authorship, unverified independence,
-  or known family overlap only in the final report and continuity notes — never
-  inside the reviewer brief.
-- **Second opinion:** Use the `rubber-duck` specialist as **read-only** (no
-  file edits) when a design choice is costly to reverse or evidence conflicts
-  (if unavailable, dispatch a **read-only** fallback per Section 3 or suggest
-  `/rubber-duck`). Give it fresh context with the decision, primary evidence,
-  and assumption to challenge.
-- **Escalation:** When a Simple or Tier 2 attempt misses an acceptance
-  criterion, escalate to `Tier 1 (default)` in [models.md](models.md); if
-  `Tier 1 (default)` misses, escalate to `Tier 1 (heavy escalation)`. Include
-  three items in every escalation brief:
+Separate proactive **judgment** (Round 1) from reactive **recovery**. Every
+judgment role below is **read-only** (no file edits), uses fresh context, and
+follows Section 3 plus **Judgment lane** and **Judgment pairing** in
+[models.md](models.md). Keep judgment briefs blind to source-model metadata;
+disclose known source model(s), judgment model(s), and any unknown provenance,
+unverified independence, or known family overlap only in the final report and
+continuity notes — never inside a judgment brief. For parallel dual-family
+dispatches permitted in [models.md](models.md), reconcile concrete evidence
+before committing.
+
+- **Independent review:** For every non-trivial change or standalone audit (see
+  [models.md](models.md)), track any known author model(s) and dispatch a
+  **blind** reviewer with an explicit review target (commit, commit range,
+  scoped diff including new files, or audit scope), direct access to live files
+  for context, goal-level acceptance criteria, and explicit permission to
+  challenge both the deliverable and the orchestrator's framing. Frame initial
+  reviews and delta re-verification prompts symmetrically (`APPROVE` or
+  `REQUEST_CHANGES`), and keep review and audit prompts neutral, without
+  checkoff lists or verdict nudges.
+- **Adviser / challenger:** Dispatch an adviser/challenger (such as
+  `rubber-duck` when eligible; otherwise an eligible **read-only** fallback per
+  Section 3) for costly-to-reverse decisions, conflicting evidence, or changes
+  to public contracts, persistent schemas, or security/auth boundaries. Give it
+  the decision, primary evidence, and assumption to challenge.
+- **Idea generator:** Dispatch an idea generator when the user requests
+  alternatives, or when two or more viable approaches remain before committing
+  (either extending an existing proposal or generating greenfield options). Give
+  it the goal, hard invariants, and primary evidence.
+- **Execution escalation:** Track the previous effective execution tier from
+  [models.md](models.md). When a `Simple` or `Tier 2` attempt misses a named
+  acceptance criterion, escalate to `Tier 1 (execution)` in
+  [models.md](models.md). When `Tier 1 (execution)` misses, escalate to
+  `Tier 1 (heavy execution escalation)`. Require a verified tier step-up per
+  Section 3. When no higher-tier executor is available, or when the previous
+  pinned execution model is outside [models.md](models.md) (unclassified) so a
+  tier step-up cannot be verified, use the no-verifiable-step-up path (fresh
+  root-cause assessment under **Loop breaker**, or Section 3 blocked fallback)
+  instead of counting a nominal step-up. Include three items in every escalation
+  brief:
   1. The unmet criterion.
   2. The failing test, error, or observed mismatch.
   3. What the prior attempt tried.
 
-  Verify the returned evidence against the original criterion.
+  Verify the returned concrete artifacts against the original criterion.
+- **Loop breaker:** Count one reconciled verdict per reviewed revision (for
+  example, two parallel reviewers in a permitted dual-family audit rejecting
+  Round 1 count as one `REQUEST_CHANGES` round). On a second `REQUEST_CHANGES`
+  round (or second failed fix attempt) for the same work item, pause blind
+  fix-cycling and trigger one loop-breaker intervention: a fresh root-cause
+  assessment before editing again, or a verified effective execution tier
+  step-up. When a tier step-up cannot be verified (no higher-tier executor is
+  available, or the previous pinned execution model is unclassified outside
+  [models.md](models.md)), require a fresh root-cause assessment instead of
+  counting a nominal step-up. Record the triggered loop-breaker state in
+  continuity notes; the first fix following this intervention (including a
+  tier-step-up fix) is the final automated attempt.
+- **Hard stop:** After verifying that final automated attempt (the first fix
+  following a loop-breaker intervention), if a blocker remains, recurs, or the
+  work item still fails approval, stop cycling and surface the unresolved
+  constraint and concrete evidence to the user. **Hard stop** takes precedence
+  over further **Execution escalation** if that fix still fails.
 
 ## 5. Completion check
 
@@ -113,16 +161,19 @@ Before reporting a step complete, confirm every item:
 
 - You delegated every execution and verification run (any direct edit or check
   had explicit user approval for that exact action).
-- Every unpinned dispatch passed a `model` listed in [models.md](models.md).
+- Every unpinned dispatch passed a `model` listed in [models.md](models.md), and
+  every judgment dispatch and execution escalation met [models.md](models.md)
+  eligibility and effective tier-step rules.
 - Every brief stated acceptance/verification criteria, and every implementation
   brief stated scope/file boundaries.
-- Every non-trivial change records its author model(s), fresh-context reviewer
-  model, and reviewed revision in the final report and continuity notes (plus
-  any unknown authorship, unverified independence, or known family overlap). The
-  delivered revision
-  is covered by reviewer approval (with every blocking finding resolved and any
-  later change to reviewed content re-verified via fresh blind review), or each
-  remaining blocker or unreviewed delta has an explicit user waiver recorded.
+- Every judgment dispatch records its known source model(s) (authors, proposers,
+  or active orchestrator — or unknown provenance), fresh-context judgment
+  model(s), and any unverified independence or known family overlap in the final
+  report and continuity notes. Every non-trivial change also records its
+  reviewed revision and has fresh blind reviewer approval (with every blocking
+  finding resolved and any later change to reviewed content re-verified via
+  fresh blind review), or an explicit user waiver for each remaining blocker or
+  unreviewed delta.
 - Returned concrete artifacts (actual diffs, command/test outputs,
   primary-source citations) verify every acceptance criterion on the delivered
-  revision.
+  revision or audit target.
